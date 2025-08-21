@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>互動圍棋教學遊戲</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', sans-serif;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 50%, #fecfef 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #6b46c1;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            background: rgba(255, 255, 255, 0.8);
+            padding: 10px 15px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        select, button, input {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        button {
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: bold;
+            transform: translateY(0);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .game-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+            max-width: 1400px;
+        }
+
+        .board-container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .board {
+            background: linear-gradient(45deg, #f4a261, #e76f51);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: inset 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .board-grid {
+            position: relative;
+            background: linear-gradient(45deg, #deb887, #d2b48c);
+            border: 3px solid #8b4513;
+            border-radius: 10px;
+            padding: 20px;
+            display: inline-block;
+        }
+
+        .board-lines {
+            position: relative;
+            background: #deb887;
+        }
+
+        .board-line {
+            position: absolute;
+            background: #8b4513;
+        }
+
+        .board-line.horizontal {
+            height: 2px;
+            width: 100%;
+        }
+
+        .board-line.vertical {
+            width: 2px;
+            height: 100%;
+        }
+
+        .intersection {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            margin: -12px;
+            cursor: pointer;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            z-index: 10;
+        }
+
+        .intersection:hover {
+            background: rgba(255, 255, 0, 0.3);
+            transform: scale(1.2);
+        }
+
+        .intersection.black-stone {
+            background: radial-gradient(circle, #333 40%, #111 100%);
+            border: 2px solid #000;
+            cursor: default;
+            transform: none;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.6);
+            width: 28px;
+            height: 28px;
+            margin: -14px;
+        }
+
+        .intersection.white-stone {
+            background: radial-gradient(circle, #fff 40%, #ddd 100%);
+            border: 2px solid #999;
+            cursor: default;
+            transform: none;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+            width: 28px;
+            height: 28px;
+            margin: -14px;
+        }
+
+        .intersection.black-stone:hover,
+        .intersection.white-stone:hover {
+            transform: none;
+            background: inherit;
+        }
+
+        /* 星點標記 */
+        .star-point {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #8b4513;
+            border-radius: 50%;
+            margin: -4px;
+            z-index: 5;
+        }
+
+        .info-panel {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            min-width: 300px;
+        }
+
+        .player-info {
+            background: linear-gradient(45deg, #a8edea 0%, #fed6e3 100%);
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .current-player {
+            border: 3px solid #ff6b6b;
+            animation: glow 1.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { box-shadow: 0 0 5px #ff6b6b; }
+            to { box-shadow: 0 0 20px #ff6b6b, 0 0 30px #ff6b6b; }
+        }
+
+        .score-display {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+            margin: 10px 0;
+        }
+
+        .points-display {
+            background: linear-gradient(45deg, #ffd89b 0%, #19547b 100%);
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+
+        .reward-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(45deg, #ff9a9e, #fad0c4);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: center;
+            z-index: 1000;
+            animation: bounceIn 0.5s ease-out;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.05); }
+            70% { transform: translate(-50%, -50%) scale(0.9); }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        .moves-history {
+            max-height: 200px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 10px;
+            margin: 10px 0;
+        }
+
+        .move-item {
+            padding: 5px;
+            margin: 2px 0;
+            background: white;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .move-item:hover {
+            background: #e9ecef;
+        }
+
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .connected {
+            background: linear-gradient(45deg, #56ab2f, #a8e6cf);
+        }
+
+        .disconnected {
+            background: linear-gradient(45deg, #ff416c, #ff4b2b);
+        }
+
+        .chat-box {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 15px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .chat-input {
+            width: 100%;
+            margin-top: 10px;
+            padding: 8px;
+            border-radius: 10px;
+            border: 2px solid #ddd;
+        }
+
+        .star {
+            color: #ffd700;
+            font-size: 20px;
+            animation: twinkle 1s ease-in-out infinite alternate;
+        }
+
+        @keyframes twinkle {
+            from { opacity: 0.5; }
+            to { opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .cell {
+                width: 25px;
+                height: 25px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🌸 互動圍棋教學遊戲 🌸</h1>
+        <div class="controls">
+            <div class="control-group">
+                <label>角色：</label>
+                <select id="roleSelect">
+                    <option value="teacher">教學者</option>
+                    <option value="student">學習者</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>棋盤大小：</label>
+                <select id="boardSize">
+                    <option value="9">9x9</option>
+                    <option value="19">19x19</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>計分方式：</label>
+                <select id="scoringMethod">
+                    <option value="area">比目法 (Area Counting)</option>
+                    <option value="stone">數子法 (Stone Counting)</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <button onclick="startNewGame()">新遊戲</button>
+                <button onclick="passMove()">跳過</button>
+                <button onclick="resignGame()">認輸</button>
+                <button onclick="reviewGame()">復盤</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="connection-status disconnected" id="connectionStatus">
+        🔴 離線模式
+    </div>
+
+    <div class="game-container">
+        <div class="board-container">
+            <div class="board">
+                <div class="board-grid" id="gameBoard">
+                    <!-- 棋盤將在這裡生成 -->
+                </div>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <div class="player-info current-player" id="blackPlayer">
+                <h3>⚫ 黑棋玩家</h3>
+                <div class="score-display" id="blackScore">分數: 0</div>
+                <div class="points-display" id="blackPoints">
+                    <span class="star">⭐</span> 積分: 0 <span class="star">⭐</span>
+                </div>
+            </div>
+
+            <div class="player-info" id="whitePlayer">
+                <h3>⚪ 白棋玩家</h3>
+                <div class="score-display" id="whiteScore">分數: 0</div>
+                <div class="points-display" id="whitePoints">
+                    <span class="star">⭐</span> 積分: 0 <span class="star">⭐</span>
+                </div>
+            </div>
+
+            <div class="moves-history">
+                <h4>📖 棋譜記錄</h4>
+                <div id="movesHistory"></div>
+            </div>
+
+            <div class="chat-box">
+                <h4>💬 即時對話</h4>
+                <div id="chatMessages"></div>
+                <input type="text" id="chatInput" class="chat-input" placeholder="輸入訊息..." onkeypress="handleChatKeyPress(event)">
+            </div>
+
+            <div style="margin-top: 15px;">
+                <button onclick="calculateScore()">計算分數</button>
+                <button onclick="showHint()">💡 提示</button>
+                <button onclick="undoMove()">↩️ 悔棋</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 遊戲狀態
+        let gameState = {
+            board: [],
+            currentPlayer: 'black',
+            boardSize: 9,
+            moves: [],
+            blackScore: 0,
+            whiteScore: 0,
+            blackPoints: 0,
+            whitePoints: 0,
+            gameActive: true,
+            role: 'teacher',
+            scoringMethod: 'area'
+        };
+
+        // 初始化遊戲
+        function initGame() {
+            const size = parseInt(document.getElementById('boardSize').value);
+            gameState.boardSize = size;
+            gameState.role = document.getElementById('roleSelect').value;
+            gameState.scoringMethod = document.getElementById('scoringMethod').value;
+            
+            // 創建棋盤
+            gameState.board = Array(size).fill().map(() => Array(size).fill(null));
+            createBoard();
+            updateDisplay();
+        }
+
+        // 創建棋盤UI
+        function createBoard() {
+            const boardElement = document.getElementById('gameBoard');
+            const size = gameState.boardSize;
+            
+            boardElement.innerHTML = '';
+            
+            // 創建棋盤容器
+            const boardContainer = document.createElement('div');
+            boardContainer.className = 'board-lines';
+            boardContainer.style.width = `${(size - 1) * 30 + 40}px`;
+            boardContainer.style.height = `${(size - 1) * 30 + 40}px`;
+            boardContainer.style.position = 'relative';
+            boardContainer.style.margin = '20px';
+
+            // 畫橫線
+            for (let i = 0; i < size; i++) {
+                const line = document.createElement('div');
+                line.className = 'board-line horizontal';
+                line.style.top = `${20 + i * 30}px`;
+                line.style.left = '20px';
+                line.style.right = '20px';
+                boardContainer.appendChild(line);
+            }
+
+            // 畫豎線
+            for (let i = 0; i < size; i++) {
+                const line = document.createElement('div');
+                line.className = 'board-line vertical';
+                line.style.left = `${20 + i * 30}px`;
+                line.style.top = '20px';
+                line.style.bottom = '20px';
+                boardContainer.appendChild(line);
+            }
+
+            // 添加星點（對於19路棋盤）
+            if (size === 19) {
+                const starPoints = [
+                    [3, 3], [3, 9], [3, 15],
+                    [9, 3], [9, 9], [9, 15],
+                    [15, 3], [15, 9], [15, 15]
+                ];
+                
+                starPoints.forEach(([row, col]) => {
+                    const star = document.createElement('div');
+                    star.className = 'star-point';
+                    star.style.left = `${20 + col * 30}px`;
+                    star.style.top = `${20 + row * 30}px`;
+                    boardContainer.appendChild(star);
+                });
+            } else if (size === 9) {
+                // 9路棋盤的星點
+                const starPoints = [[2, 2], [2, 6], [4, 4], [6, 2], [6, 6]];
+                
+                starPoints.forEach(([row, col]) => {
+                    const star = document.createElement('div');
+                    star.className = 'star-point';
+                    star.style.left = `${20 + col * 30}px`;
+                    star.style.top = `${20 + row * 30}px`;
+                    boardContainer.appendChild(star);
+                });
+            }
+
+            // 創建交叉點
+            for (let i = 0; i < size; i++) {
+                for (let j = 0; j < size; j++) {
+                    const intersection = document.createElement('div');
+                    intersection.className = 'intersection';
+                    intersection.dataset.row = i;
+                    intersection.dataset.col = j;
+                    intersection.style.left = `${20 + j * 30}px`;
+                    intersection.style.top = `${20 + i * 30}px`;
+                    intersection.onclick = () => makeMove(i, j);
+                    boardContainer.appendChild(intersection);
+                }
+            }
+
+            boardElement.appendChild(boardContainer);
+        }
+
+        // 下棋
+        function makeMove(row, col) {
+            if (!gameState.gameActive || gameState.board[row][col] !== null) {
+                return;
+            }
+
+            // 檢查是否是合法移動
+            if (isValidMove(row, col, gameState.currentPlayer)) {
+                gameState.board[row][col] = gameState.currentPlayer;
+                gameState.moves.push({
+                    player: gameState.currentPlayer,
+                    row: row,
+                    col: col,
+                    timestamp: new Date().toLocaleTimeString()
+                });
+
+                // 檢查並移除被吃的棋子
+                removeCaptures(row, col);
+
+                // 更新顯示
+                updateBoard();
+                updateMoveHistory();
+
+                // 檢查是否有獎勵條件
+                checkForRewards(row, col);
+
+                // 切換玩家
+                gameState.currentPlayer = gameState.currentPlayer === 'black' ? 'white' : 'black';
+                updateCurrentPlayer();
+            }
+        }
+
+        // 檢查是否是合法移動
+        function isValidMove(row, col, player) {
+            // 基本檢查：位置是否為空
+            if (gameState.board[row][col] !== null) return false;
+
+            // 模擬下棋
+            gameState.board[row][col] = player;
+            
+            // 檢查是否有氣
+            const hasLiberty = hasLiberties(row, col);
+            
+            // 檢查是否能吃掉對手棋子
+            const canCapture = canCaptureOpponent(row, col, player);
+
+            // 還原棋盤
+            gameState.board[row][col] = null;
+
+            return hasLiberty || canCapture;
+        }
+
+        // 檢查棋子是否有氣
+        function hasLiberties(row, col) {
+            const player = gameState.board[row][col];
+            const visited = new Set();
+            
+            function checkGroup(r, c) {
+                const key = `${r},${c}`;
+                if (visited.has(key)) return false;
+                visited.add(key);
+
+                // 檢查四個方向
+                const directions = [[-1,0], [1,0], [0,-1], [0,1]];
+                for (let [dr, dc] of directions) {
+                    const nr = r + dr;
+                    const nc = c + dc;
+                    
+                    if (nr < 0 || nr >= gameState.boardSize || nc < 0 || nc >= gameState.boardSize) continue;
+                    
+                    if (gameState.board[nr][nc] === null) return true;
+                    if (gameState.board[nr][nc] === player) {
+                        if (checkGroup(nr, nc)) return true;
+                    }
+                }
+                return false;
+            }
+
+            return checkGroup(row, col);
+        }
+
+        // 檢查是否能吃掉對手棋子
+        function canCaptureOpponent(row, col, player) {
+            const opponent = player === 'black' ? 'white' : 'black';
+            const directions = [[-1,0], [1,0], [0,-1], [0,1]];
+            
+            for (let [dr, dc] of directions) {
+                const nr = row + dr;
+                const nc = col + dc;
+                
+                if (nr < 0 || nr >= gameState.boardSize || nc < 0 || nc >= gameState.boardSize) continue;
+                
+                if (gameState.board[nr][nc] === opponent) {
+                    // 臨時下棋
+                    gameState.board[row][col] = player;
+                    const opponentHasLiberty = hasLiberties(nr, nc);
+                    gameState.board[row][col] = null;
+                    
+                    if (!opponentHasLiberty) return true;
+                }
+            }
+            return false;
+        }
+
+        // 移除被吃的棋子
+        function removeCaptures(row, col) {
+            const player = gameState.board[row][col];
+            const opponent = player === 'black' ? 'white' : 'black';
+            const directions = [[-1,0], [1,0], [0,-1], [0,1]];
+            
+            for (let [dr, dc] of directions) {
+                const nr = row + dr;
+                const nc = col + dc;
+                
+                if (nr < 0 || nr >= gameState.boardSize || nc < 0 || nc >= gameState.boardSize) continue;
+                
+                if (gameState.board[nr][nc] === opponent && !hasLiberties(nr, nc)) {
+                    removeGroup(nr, nc);
+                }
+            }
+        }
+
+        // 移除一組棋子
+        function removeGroup(row, col) {
+            const player = gameState.board[row][col];
+            if (player === null) return;
+            
+            gameState.board[row][col] = null;
+            
+            const directions = [[-1,0], [1,0], [0,-1], [0,1]];
+            for (let [dr, dc] of directions) {
+                const nr = row + dr;
+                const nc = col + dc;
+                
+                if (nr >= 0 && nr < gameState.boardSize && nc >= 0 && nc < gameState.boardSize) {
+                    if (gameState.board[nr][nc] === player) {
+                        removeGroup(nr, nc);
+                    }
+                }
+            }
+        }
+
+        // 檢查獎勵條件
+        function checkForRewards(row, col) {
+            const player = gameState.currentPlayer;
+            let rewardPoints = 0;
+            let rewardMessage = '';
+
+            // 檢查是否吃掉了對手棋子
+            const capturedStones = countCapturedStones();
+            if (capturedStones > 0) {
+                rewardPoints += capturedStones * 10;
+                rewardMessage += `🎉 吃掉 ${capturedStones} 顆子，獲得 ${capturedStones * 10} 積分！`;
+            }
+
+            // 檢查是否形成了好的形狀
+            if (checkGoodShape(row, col)) {
+                rewardPoints += 20;
+                rewardMessage += rewardMessage ? '\n' : '';
+                rewardMessage += '✨ 形成良好棋形，獲得 20 積分！';
+            }
+
+            // 給予獎勵
+            if (rewardPoints > 0) {
+                if (player === 'black') {
+                    gameState.blackPoints += rewardPoints;
+                } else {
+                    gameState.whitePoints += rewardPoints;
+                }
+                
+                showReward(rewardMessage);
+                updateDisplay();
+            }
+        }
+
+        // 計算被吃的棋子數量
+        function countCapturedStones() {
+            // 這裡簡化實現，實際應該記錄上次移動後的狀態差異
+            return 0;
+        }
+
+        // 檢查是否形成好的棋形
+        function checkGoodShape(row, col) {
+            // 簡化實現：檢查是否形成了連接
+            const player = gameState.board[row][col];
+            const directions = [[-1,0], [1,0], [0,-1], [0,1]];
+            let connections = 0;
+            
+            for (let [dr, dc] of directions) {
+                const nr = row + dr;
+                const nc = col + dc;
+                
+                if (nr >= 0 && nr < gameState.boardSize && nc >= 0 && nc < gameState.boardSize) {
+                    if (gameState.board[nr][nc] === player) {
+                        connections++;
+                    }
+                }
+            }
+            
+            return connections >= 2;
+        }
+
+        // 顯示獎勵彈窗
+        function showReward(message) {
+            const popup = document.createElement('div');
+            popup.className = 'reward-popup';
+            popup.innerHTML = `
+                <h3>🎊 恭喜！</h3>
+                <p>${message}</p>
+                <button onclick="this.parentElement.remove()" style="margin-top: 15px;">確定</button>
+            `;
+            document.body.appendChild(popup);
+
+            // 3秒後自動消失
+            setTimeout(() => {
+                if (popup.parentElement) {
+                    popup.remove();
+                }
+            }, 3000);
+        }
+
+        // 更新棋盤顯示
+        function updateBoard() {
+            const intersections = document.querySelectorAll('.intersection');
+            intersections.forEach(intersection => {
+                const row = parseInt(intersection.dataset.row);
+                const col = parseInt(intersection.dataset.col);
+                const piece = gameState.board[row][col];
+                
+                intersection.className = 'intersection';
+                if (piece === 'black') {
+                    intersection.classList.add('black-stone');
+                } else if (piece === 'white') {
+                    intersection.classList.add('white-stone');
+                }
+            });
+        }
+
+        // 更新當前玩家顯示
+        function updateCurrentPlayer() {
+            const blackPlayer = document.getElementById('blackPlayer');
+            const whitePlayer = document.getElementById('whitePlayer');
+            
+            blackPlayer.classList.toggle('current-player', gameState.currentPlayer === 'black');
+            whitePlayer.classList.toggle('current-player', gameState.currentPlayer === 'white');
+        }
+
+        // 更新所有顯示
+        function updateDisplay() {
+            document.getElementById('blackScore').textContent = `分數: ${gameState.blackScore}`;
+            document.getElementById('whiteScore').textContent = `分數: ${gameState.whiteScore}`;
+            document.getElementById('blackPoints').innerHTML = `<span class="star">⭐</span> 積分: ${gameState.blackPoints} <span class="star">⭐</span>`;
+            document.getElementById('whitePoints').innerHTML = `<span class="star">⭐</span> 積分: ${gameState.whitePoints} <span class="star">⭐</span>`;
+        }
+
+        // 更新移動歷史
+        function updateMoveHistory() {
+            const historyElement = document.getElementById('movesHistory');
+            const movesList = gameState.moves.map((move, index) => {
+                const playerIcon = move.player === 'black' ? '⚫' : '⚪';
+                const position = String.fromCharCode(65 + move.col) + (move.row + 1);
+                return `<div class="move-item" onclick="goToMove(${index})">${index + 1}. ${playerIcon} ${position} (${move.timestamp})</div>`;
+            }).join('');
+            historyElement.innerHTML = '<h4>📖 棋譜記錄</h4>' + movesList;
+        }
+
+        // 開始新遊戲
+        function startNewGame() {
+            gameState = {
+                board: [],
+                currentPlayer: 'black',
+                boardSize: parseInt(document.getElementById('boardSize').value),
+                moves: [],
+                blackScore: 0,
+                whiteScore: 0,
+                blackPoints: gameState.blackPoints, // 保持積分
+                whitePoints: gameState.whitePoints, // 保持積分
+                gameActive: true,
+                role: document.getElementById('roleSelect').value,
+                scoringMethod: document.getElementById('scoringMethod').value
+            };
+            initGame();
+        }
+
+        // 跳過回合
+        function passMove() {
+            gameState.moves.push({
+                player: gameState.currentPlayer,
+                row: -1,
+                col: -1,
+                timestamp: new Date().toLocaleTimeString(),
+                action: 'pass'
+            });
+            
+            gameState.currentPlayer = gameState.currentPlayer === 'black' ? 'white' : 'black';
+            updateCurrentPlayer();
+            updateMoveHistory();
+            
+            addChatMessage('系統', `${gameState.currentPlayer === 'white' ? '黑棋' : '白棋'}選擇跳過`);
+        }
+
+        // 認輸
+        function resignGame() {
+            const winner = gameState.currentPlayer === 'black' ? '白棋' : '黑棋';
+            gameState.gameActive = false;
+            alert(`遊戲結束！${winner}獲勝！`);
+            
+            // 給獲勝方額外積分
+            if (winner === '黑棋') {
+                gameState.blackPoints += 50;
+            } else {
+                gameState.whitePoints += 50;
+            }
+            updateDisplay();
+        }
+
+        // 計算分數
+        function calculateScore() {
+            if (gameState.scoringMethod === 'area') {
+                calculateAreaScore();
+            } else {
+                calculateStoneScore();
+            }
+            updateDisplay();
+        }
+
+        // 比目法計分
+        function calculateAreaScore() {
+            let blackTerritory = 0;
+            let whiteTerritory = 0;
+            let blackStones = 0;
+            let whiteStones = 0;
+
+            for (let i = 0; i < gameState.boardSize; i++) {
+                for (let j = 0; j < gameState.boardSize; j++) {
+                    const piece = gameState.board[i][j];
+                    if (piece === 'black') {
+                        blackStones++;
+                    } else if (piece === 'white') {
+                        whiteStones++;
+                    } else {
+                        // 簡化的地域計算
+                        const territory = calculateTerritory(i, j);
+                        if (territory === 'black') blackTerritory++;
+                        else if (territory === 'white') whiteTerritory++;
+                    }
+                }
+            }
+
+            gameState.blackScore = blackStones + blackTerritory;
+            gameState.whiteScore = whiteStones + whiteTerritory;
+            
+            alert(`計分結果 (比目法):\n黑棋: ${gameState.blackScore} 分 (棋子: ${blackStones}, 地域: ${blackTerritory})\n白棋: ${gameState.whiteScore} 分 (棋子: ${whiteStones}, 地域: ${whiteTerritory})`);
+        }
+
+        // 數子法計分
+        function calculateStoneScore() {
+            let blackStones = 0;
+            let whiteStones = 0;
+
+            for (let i = 0; i < gameState.boardSize; i++) {
+                for (let j = 0; j < gameState.boardSize; j++) {
+                    const piece = gameState.board[i][j];
+                    if (piece === 'black') blackStones++;
+                    else if (piece === 'white') whiteStones++;
+                }
+            }
+
+            gameState.blackScore = blackStones;
+            gameState.whiteScore = whiteStones;
+            
+            alert(`計分結果 (數子法):\n黑棋: ${gameState.blackScore} 子\n白棋: ${gameState.whiteScore} 子`);
+        }
+
+        // 簡化的地域計算
+        function calculateTerritory(row, col) {
+            // 這裡使用簡化的算法，實際圍棋地域計算更複雜
+            const directions = [[-1,0], [1,0], [0,-1], [0,1]];
+            let blackNearby = 0;
+            let whiteNearby = 0;
+            
+            // 檢查周圍的棋子
+            for (let radius = 1; radius <= 3; radius++) {
+                for (let [dr, dc] of directions) {
+                    const nr = row + dr * radius;
+                    const nc = col + dc * radius;
+                    
+                    if (nr >= 0 && nr < gameState.boardSize && nc >= 0 && nc < gameState.boardSize) {
+                        if (gameState.board[nr][nc] === 'black') blackNearby++;
+                        else if (gameState.board[nr][nc] === 'white') whiteNearby++;
+                    }
+                }
+            }
+            
+            if (blackNearby > whiteNearby) return 'black';
+            else if (whiteNearby > blackNearby) return 'white';
+            else return 'neutral';
+        }
+
+        // 顯示提示
+        function showHint() {
+            const hints = [
+                "💡 嘗試連接你的棋子！",
+                "💡 注意保護你的棋子不被吃掉！",
+                "💡 尋找機會包圍對手的棋子！",
+                "💡 控制棋盤的重要位置！",
+                "💡 平衡攻擊和防守！",
+                "💡 注意棋子的氣（自由度）！",
+                "💡 考慮整體棋局，不要只看局部！"
+            ];
+            
+            const randomHint = hints[Math.floor(Math.random() * hints.length)];
+            addChatMessage('AI助手', randomHint);
+        }
+
+        // 悔棋
+        function undoMove() {
+            if (gameState.moves.length === 0) {
+                alert('沒有可以悔棋的步數！');
+                return;
+            }
+            
+            const lastMove = gameState.moves.pop();
+            if (lastMove.action !== 'pass') {
+                gameState.board[lastMove.row][lastMove.col] = null;
+            }
+            
+            gameState.currentPlayer = gameState.currentPlayer === 'black' ? 'white' : 'black';
+            updateBoard();
+            updateCurrentPlayer();
+            updateMoveHistory();
+            
+            addChatMessage('系統', '已悔棋一步');
+        }
+
+        // 復盤功能
+        function reviewGame() {
+            if (gameState.moves.length === 0) {
+                alert('沒有棋譜可以復盤！');
+                return;
+            }
+            
+            const reviewBoard = Array(gameState.boardSize).fill().map(() => Array(gameState.boardSize).fill(null));
+            let moveIndex = 0;
+            
+            function showNextMove() {
+                if (moveIndex < gameState.moves.length) {
+                    const move = gameState.moves[moveIndex];
+                    if (move.action !== 'pass') {
+                        reviewBoard[move.row][move.col] = move.player;
+                    }
+                    
+                    // 臨時更新顯示
+                    const originalBoard = gameState.board;
+                    gameState.board = reviewBoard;
+                    updateBoard();
+                    gameState.board = originalBoard;
+                    
+                    addChatMessage('復盤', `第 ${moveIndex + 1} 手: ${move.player === 'black' ? '⚫' : '⚪'} ${move.action === 'pass' ? '跳過' : String.fromCharCode(65 + move.col) + (move.row + 1)}`);
+                    moveIndex++;
+                    
+                    setTimeout(showNextMove, 1000);
+                } else {
+                    updateBoard(); // 恢復當前棋局
+                    addChatMessage('復盤', '復盤完成！');
+                }
+            }
+            
+            showNextMove();
+        }
+
+        // 跳到指定步數
+        function goToMove(index) {
+            const reviewBoard = Array(gameState.boardSize).fill().map(() => Array(gameState.boardSize).fill(null));
+            
+            for (let i = 0; i <= index; i++) {
+                const move = gameState.moves[i];
+                if (move.action !== 'pass') {
+                    reviewBoard[move.row][move.col] = move.player;
+                }
+            }
+            
+            const originalBoard = gameState.board;
+            gameState.board = reviewBoard;
+            updateBoard();
+            
+            setTimeout(() => {
+                gameState.board = originalBoard;
+                updateBoard();
+            }, 2000);
+        }
+
+        // 聊天功能
+        function handleChatKeyPress(event) {
+            if (event.key === 'Enter') {
+                const input = document.getElementById('chatInput');
+                const message = input.value.trim();
+                if (message) {
+                    addChatMessage(gameState.role === 'teacher' ? '教學者' : '學習者', message);
+                    input.value = '';
+                }
+            }
+        }
+
+        function addChatMessage(sender, message) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageElement = document.createElement('div');
+            messageElement.style.cssText = 'margin: 5px 0; padding: 5px; background: #f0f0f0; border-radius: 5px; font-size: 12px;';
+            messageElement.innerHTML = `<strong>${sender}:</strong> ${message}`;
+            chatMessages.appendChild(messageElement);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // 模擬網路連接狀態
+        function updateConnectionStatus() {
+            const status = document.getElementById('connectionStatus');
+            const isConnected = Math.random() > 0.2; // 80% 機率連接
+            
+            if (isConnected) {
+                status.className = 'connection-status connected';
+                status.innerHTML = '🟢 已連線';
+            } else {
+                status.className = 'connection-status disconnected';
+                status.innerHTML = '🔴 連線中...';
+            }
+        }
+
+        // 自動保存遊戲狀態
+        function autoSave() {
+            const gameData = {
+                board: gameState.board,
+                moves: gameState.moves,
+                currentPlayer: gameState.currentPlayer,
+                blackPoints: gameState.blackPoints,
+                whitePoints: gameState.whitePoints,
+                boardSize: gameState.boardSize
+            };
+            
+            // 在實際應用中，這裡會發送到服務器
+            console.log('遊戲狀態已保存', gameData);
+        }
+
+        // 載入遊戲狀態
+        function loadGame() {
+            // 在實際應用中，這裡會從服務器載入
+            console.log('載入遊戲狀態');
+        }
+
+        // AI 建議功能 (簡化版)
+        function getAISuggestion() {
+            const emptyCells = [];
+            for (let i = 0; i < gameState.boardSize; i++) {
+                for (let j = 0; j < gameState.boardSize; j++) {
+                    if (gameState.board[i][j] === null) {
+                        emptyCells.push({row: i, col: j});
+                    }
+                }
+            }
+            
+            if (emptyCells.length > 0) {
+                const suggestion = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                const position = String.fromCharCode(65 + suggestion.col) + (suggestion.row + 1);
+                addChatMessage('AI助手', `建議落子位置: ${position}`);
+                
+                // 高亮建議位置
+                const intersection = document.querySelector(`[data-row="${suggestion.row}"][data-col="${suggestion.col}"]`);
+                if (intersection) {
+                    intersection.style.background = '#ffeb3b';
+                    setTimeout(() => {
+                        intersection.style.background = '';
+                    }, 3000);
+                }
+            }
+        }
+
+        // 學習進度追蹤
+        function updateLearningProgress() {
+            const totalMoves = gameState.moves.length;
+            const playerMoves = gameState.moves.filter(move => 
+                (gameState.role === 'student' && move.player === 'black') ||
+                (gameState.role === 'teacher' && move.player === 'white')
+            ).length;
+            
+            if (playerMoves > 10) {
+                gameState.blackPoints += 5;
+                addChatMessage('系統', '🎓 學習進度良好！獲得 5 積分獎勵！');
+                updateDisplay();
+            }
+        }
+
+        // 教學模式功能
+        function enableTeachingMode() {
+            if (gameState.role === 'teacher') {
+                // 教學者可以看到更多信息
+                document.querySelectorAll('.intersection').forEach(intersection => {
+                    intersection.addEventListener('contextmenu', (e) => {
+                        e.preventDefault();
+                        const row = parseInt(intersection.dataset.row);
+                        const col = parseInt(intersection.dataset.col);
+                        showPositionAnalysis(row, col);
+                    });
+                });
+            }
+        }
+
+        // 位置分析
+        function showPositionAnalysis(row, col) {
+            const analysis = analyzePosition(row, col);
+            addChatMessage('教學分析', `位置 ${String.fromCharCode(65 + col)}${row + 1}: ${analysis}`);
+        }
+
+        function analyzePosition(row, col) {
+            if (gameState.board[row][col] !== null) {
+                return '此位置已有棋子';
+            }
+            
+            const analyses = [
+                '這是一個戰略要點',
+                '控制此處可以連接棋子',
+                '這個位置比較安全',
+                '從這裡可以威脅對手',
+                '這是一個防守好點'
+            ];
+            
+            return analyses[Math.floor(Math.random() * analyses.length)];
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initGame();
+            
+            // 設置定時器
+            setInterval(updateConnectionStatus, 5000);
+            setInterval(autoSave, 30000);
+            
+            // 啟用教學模式
+            enableTeachingMode();
+            
+            // 歡迎消息
+            addChatMessage('系統', '歡迎來到互動圍棋教學遊戲！🎮');
+            
+            // 角色變更監聽
+            document.getElementById('roleSelect').addEventListener('change', function() {
+                gameState.role = this.value;
+                addChatMessage('系統', `角色已切換為: ${this.value === 'teacher' ? '教學者' : '學習者'}`);
+                enableTeachingMode();
+            });
+        });
+
+        // 鍵盤快捷鍵
+        document.addEventListener('keydown', function(event) {
+            if (event.ctrlKey) {
+                switch(event.key) {
+                    case 'z':
+                        event.preventDefault();
+                        undoMove();
+                        break;
+                    case 'n':
+                        event.preventDefault();
+                        startNewGame();
+                        break;
+                    case 'h':
+                        event.preventDefault();
+                        showHint();
+                        break;
+                    case 'r':
+                        event.preventDefault();
+                        reviewGame();
+                        break;
+                }
+            }
+            
+            if (event.key === 'Escape') {
+                const popups = document.querySelectorAll('.reward-popup');
+                popups.forEach(popup => popup.remove());
+            }
+        });
+
+        // 定期檢查學習進度
+        setInterval(updateLearningProgress, 60000); // 每分鐘檢查一次
+    </script>
+</body>
+</html>
